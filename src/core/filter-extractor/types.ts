@@ -4,6 +4,9 @@ export type ExtractedFilters = {
   vegan?: boolean;
   maxPrice?: number;
   minProtein?: number;
+  /** Max kcal per item. "low calorie" => 400. Applied in SQL on the seed
+   *  path and against LLM-estimated kcal on the Swiggy path. */
+  maxCalories?: number;
   /** A concrete, keyword-friendly Swiggy search term derived from the
    *  user's intent. Swiggy's `search_menu` is a keyword matcher, not
    *  semantic, so raw queries like "light food" or "comfort meal"

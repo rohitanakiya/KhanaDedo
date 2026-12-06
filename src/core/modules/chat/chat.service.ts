@@ -381,7 +381,23 @@ async function recommendFromSwiggy(
   // in prod (embeddings disabled), so Groq's understanding of "does
   // this item actually match what the user asked for?" is our best
   // signal. Fall back to the pre-synthesis score for ties.
-  withRationales.sort((a, b) => {
+  // Calorie ceiling. Swiggy returns no nutrition data, so this can only
+  // run after the synthesizer has estimated kcal per item. Items with no
+  // estimate are kept — we can't show they're over the limit.
+  const calorieCap = filters.maxCalories;
+  const withinCalories =
+    typeof calorieCap === "number"
+      ? withRationales.filter(
+          (it) => typeof it.calories !== "number" || it.calories <= calorieCap
+        )
+      : withRationales;
+  if (typeof calorieCap === "number") {
+    console.log(
+      `[chat] calorie cap ${calorieCap}: ${withRationales.length} -> ${withinCalories.length} items`
+    );
+  }
+
+  withinCalories.sort((a, b) => {
     const fitDiff = (b.intentFit ?? 5) - (a.intentFit ?? 5);
     if (Math.abs(fitDiff) > 0.01) return fitDiff;
     return (b as { score: number }).score - (a as { score: number }).score;
@@ -397,7 +413,7 @@ async function recommendFromSwiggy(
       : undefined,
     filters,
     addressLabel: picked.label,
-    recommendations: withRationales,
+    recommendations: withinCalories,
   };
 }
 

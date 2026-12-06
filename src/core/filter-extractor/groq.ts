@@ -26,6 +26,7 @@ const ResponseSchema = z.object({
   vegan: z.boolean().nullish(),
   maxPrice: z.number().nullish(),
   minProtein: z.number().nullish(),
+  maxCalories: z.number().nullish(),
   swiggyQuery: z.string().nullish(),
 });
 
@@ -37,6 +38,7 @@ Output ONLY a JSON object with these optional fields:
 - "vegan": true ONLY if user explicitly wants vegan (no animal products at all). Synonyms: "plant-only", "dairy-free vegetarian", "fully plant-based".
 - "maxPrice": maximum price in INR. "cheap"/"affordable"/"budget" => 300. "under N"/"below N" => N. Parse spelled-out numbers like "five hundred" => 500.
 - "minProtein": minimum protein in grams. "high protein"/"protein-rich" => 20. "at least Ng protein" => N.
+- "maxCalories": maximum calories (kcal) per item. "low calorie"/"low cal"/"low-calorie"/"calorie-light"/"diet food" => 400. "under N calories"/"below N kcal" => N. "under N" followed by calories/kcal sets maxCalories, NOT maxPrice. The word "light" alone does NOT set maxCalories.
 - "swiggyQuery": REQUIRED unless the user already named a concrete dish/cuisine. A short (1-3 word) keyword-friendly term that Swiggy's keyword search can match against dish names. Never a full sentence, never adjectives-only.
 
 HARD RULE — do NOT infer fields from context, only from words the user actually used:
@@ -71,6 +73,9 @@ Examples:
 "spicy non-veg dinner under 400" -> {"veg":false,"maxPrice":400,"swiggyQuery":"chicken curry"}
 "chicken dish under five hundred rupees" -> {"veg":false,"maxPrice":500,"swiggyQuery":"chicken"}
 "protein bowl" -> {"minProtein":20,"swiggyQuery":"bowl"}
+"low calorie veg dinner" -> {"veg":true,"maxCalories":400,"swiggyQuery":"salad"}
+"something under 300 calories" -> {"maxCalories":300,"swiggyQuery":"salad"}
+"low cal high protein chicken under 350" -> {"veg":false,"maxCalories":400,"minProtein":20,"maxPrice":350,"swiggyQuery":"grilled chicken"}
 "biryani" -> {}
 "paneer tikka" -> {}
 
@@ -162,6 +167,9 @@ export async function extractWithGroq(input: string): Promise<ExtractedFilters> 
   }
   if (typeof validated.data.maxPrice === "number") out.maxPrice = validated.data.maxPrice;
   if (typeof validated.data.minProtein === "number") out.minProtein = validated.data.minProtein;
+  if (typeof validated.data.maxCalories === "number" && validated.data.maxCalories > 0) {
+    out.maxCalories = validated.data.maxCalories;
+  }
   if (typeof validated.data.swiggyQuery === "string" && validated.data.swiggyQuery.trim()) {
     // Trim + collapse whitespace. Skip absurdly long values (LLM sometimes
     // hallucinates a full sentence despite the "1-3 word" instruction).

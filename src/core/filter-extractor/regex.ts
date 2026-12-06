@@ -65,7 +65,7 @@ function extractMaxPrice(input: string): number | undefined {
   const text = input.toLowerCase();
 
   const contextualMatch = text.match(
-    /\b(?:under|below|less than|max|maximum|up to|upto)\s*(?:rs\.?|inr|\$)?\s*(\d+(?:\.\d+)?)\b/
+    /\b(?:under|below|less than|max|maximum|up to|upto)\s*(?:rs\.?|inr|\$)?\s*(\d+(?:\.\d+)?)\b(?!\s*(?:kcal|cals?|calories)\b)/
   );
   if (contextualMatch) return Number(contextualMatch[1]);
 
@@ -99,6 +99,21 @@ function extractMinProtein(input: string): number | undefined {
   return undefined;
 }
 
+function extractMaxCalories(input: string): number | undefined {
+  const text = input.toLowerCase();
+
+  const contextualMatch = text.match(
+    /\b(?:under|below|less than|max|maximum|up to|upto|within)\s*(\d+(?:\.\d+)?)\s*(?:kcal|cals?|calories)\b/
+  );
+  if (contextualMatch) return Number(contextualMatch[1]);
+
+  if (/\b(low[-\s]?cal(?:orie)?s?|calorie[-\s]?light|diet food)\b/.test(text)) {
+    return 400;
+  }
+
+  return undefined;
+}
+
 export function extractWithRegex(input: string): ExtractedFilters {
   const vegan = extractVegan(input);
   // If user said vegan, that implies veg=true too (every vegan dish is veg)
@@ -110,6 +125,7 @@ export function extractWithRegex(input: string): ExtractedFilters {
     vegan,
     maxPrice: extractMaxPrice(input),
     minProtein: extractMinProtein(input),
+    maxCalories: extractMaxCalories(input),
   };
 
   return Object.fromEntries(

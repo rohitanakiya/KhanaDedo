@@ -6,6 +6,7 @@ type MenuFilters = {
   vegan?: boolean;
   minProtein?: number;
   maxPrice?: number;
+  maxCalories?: number;
   limit?: number;
   offset?: number;
 };
@@ -47,6 +48,11 @@ export async function getMenuItems(filters: MenuFilters): Promise<MenuItemRow[]>
   if (filters.maxPrice !== undefined) {
     values.push(filters.maxPrice);
     conditions.push(`m.price <= $${values.length}`);
+  }
+
+  if (filters.maxCalories !== undefined) {
+    values.push(filters.maxCalories);
+    conditions.push(`m.calories <= $${values.length}`);
   }
 
   const whereClause = conditions.length > 0
