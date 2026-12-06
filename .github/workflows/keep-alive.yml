@@ -43,3 +43,17 @@ jobs:
             -o /tmp/recommend.json
           echo "Recommend response byte count: $(wc -c < /tmp/recommend.json)"
           echo "Success — Supabase idle timer reset."
+
+  # GitHub auto-disables scheduled workflows after 60 days with no repo
+  # activity. Calling the "enable" API on ourselves resets that timer,
+  # so the cron keeps running even when no one is committing.
+  self-enable:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      actions: write
+    steps:
+      - name: Reset 60-day inactivity timer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/keep-alive.yml/enable"
